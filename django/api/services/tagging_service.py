@@ -89,14 +89,21 @@ class TaggingService:
         
         # Ordena do maior pro menor
         topicos_ranqueados = np.argsort(notas_topicos)[::-1]
+        topico_principal_adicionado = False
 
         for num_topico in topicos_ranqueados:
             probabilidade = notas_topicos[num_topico]
-            
-            # Ignora o tópico lixo (-1) e travas de segurança de 1%
-            if num_topico == -1 or probabilidade < 0.01:
+
+            # Ignora o tópico lixo (-1 é o tópico outlier do BERTopic).
+            if num_topico == -1:
                 continue
-                
+
+            # Sempre adiciona o tópico principal (maior score), independente da probabilidade.
+            # Para os demais, aplica o filtro mínimo de 1%. Como a lista está ordenada
+            # do maior pro menor, podemos parar assim que o threshold não for atingido.
+            if probabilidade < 0.01 and topico_principal_adicionado:
+                break
+
             info_topico = cls._model.get_topic_info(num_topico)
             
             if 'CustomName' in info_topico.columns:
@@ -105,8 +112,9 @@ class TaggingService:
                 nome_oficial = info_topico['Name'].values[0]
                 
             etiquetas.append(nome_oficial)
+            topico_principal_adicionado = True
 
         if len(etiquetas) == 0:
-            logger.warning("Nenhuma etiqueta atingiu a confiança mínima de 1%.")
+            logger.warning("Nenhuma etiqueta válida foi encontrada.")
 
         return etiquetas
