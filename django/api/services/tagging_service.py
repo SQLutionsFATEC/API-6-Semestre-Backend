@@ -93,17 +93,13 @@ class TaggingService:
 
         for num_topico in topicos_ranqueados:
             probabilidade = notas_topicos[num_topico]
-
-            # Ignora o tópico lixo (-1 é o tópico outlier do BERTopic).
+            
+            # Ignora o tópico lixo e mantém a etiqueta mais provável como principal.
             if num_topico == -1:
                 continue
-
-            # Sempre adiciona o tópico principal (maior score), independente da probabilidade.
-            # Para os demais, aplica o filtro mínimo de 1%. Como a lista está ordenada
-            # do maior pro menor, podemos parar assim que o threshold não for atingido.
             if probabilidade < 0.01 and topico_principal_adicionado:
-                break
-
+                continue
+                
             info_topico = cls._model.get_topic_info(num_topico)
             
             if 'CustomName' in info_topico.columns:
