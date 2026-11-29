@@ -89,15 +89,12 @@ class TaggingService:
         
         # Ordena do maior pro menor
         topicos_ranqueados = np.argsort(notas_topicos)[::-1]
-        topico_principal_adicionado = False
 
         for num_topico in topicos_ranqueados:
             probabilidade = notas_topicos[num_topico]
             
-            # Ignora o tópico lixo e mantém a etiqueta mais provável como principal.
-            if num_topico == -1:
-                continue
-            if probabilidade < 0.01 and topico_principal_adicionado:
+            # Ignora o tópico lixo (-1) e travas de segurança de 1%
+            if num_topico == -1 or probabilidade < 0.01:
                 continue
                 
             info_topico = cls._model.get_topic_info(num_topico)
@@ -108,9 +105,8 @@ class TaggingService:
                 nome_oficial = info_topico['Name'].values[0]
                 
             etiquetas.append(nome_oficial)
-            topico_principal_adicionado = True
 
         if len(etiquetas) == 0:
-            logger.warning("Nenhuma etiqueta válida foi encontrada.")
+            logger.warning("Nenhuma etiqueta atingiu a confiança mínima de 1%.")
 
         return etiquetas
