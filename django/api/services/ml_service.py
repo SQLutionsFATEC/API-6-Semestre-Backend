@@ -177,7 +177,6 @@ class MLService:
     def classificar_documento(
         cls,
         caminho_pdf: str,
-        limite_confianca: float = 0.3,
         texto_extraido: str | None = None,
     ) -> str:
         """
@@ -254,31 +253,20 @@ class MLService:
         # 4. Transforma utilizando o TF-IDF treinado
         texto_tfidf = vectorizer.transform([texto_limpo])
 
-        # Caso 3: nenhum termo reconhecido pelo TF-IDF
+        # Caso 3: nenhum termo reconhecido pelo TF-IDF — ainda assim segue para a
+        # predição, pois o modelo atribuirá o setor de maior confiança via argmax.
         if texto_tfidf.nnz == 0:
             logger.warning(
-                'categorizacao etapa=sem_termos_reconhecidos caminho=%s',
+                'categorizacao etapa=sem_termos_reconhecidos caminho=%s '
+                'prosseguindo_com_predicao=true',
                 caminho.name,
             )
-            return "NAO_CLASSIFICADO"
 
         # 5. Obtém os scores das classes via decision_function
         scores = modelo.decision_function(texto_tfidf)[0]
         indice_classe = scores.argmax()
         maior_score = round(float(scores[indice_classe]), 4)
         classe_candidata = modelo.classes_[indice_classe]
-
-        # Caso 4: verifica se o maior score atinge o limite mínimo de confiança (0.3)
-        if maior_score < limite_confianca:
-            logger.info(
-                'categorizacao etapa=confianca_insuficiente caminho=%s score=%.4f '
-                'limite=%.4f classe=%s',
-                caminho.name,
-                maior_score,
-                limite_confianca,
-                classe_candidata,
-            )
-            return "NAO_CLASSIFICADO"
 
         logger.info(
             'categorizacao etapa=predicao_concluida caminho=%s classe=%s score=%.4f',
